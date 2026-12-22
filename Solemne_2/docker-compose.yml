@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ventas
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ventas"]
+      interval: 3s
+      retries: 20
+
+  datos:
+    build: ./datos
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/ventas
+      DATOS_API_KEY: ${DATOS_API_KEY:-cambiar-clave-datos}
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8001:8001"]
+
+  analisis:
+    build: ./analisis
+    environment:
+      DATOS_URL: http://datos:8001
+      DATOS_API_KEY: ${DATOS_API_KEY:-cambiar-clave-datos}
+      ANALISIS_API_KEY: ${ANALISIS_API_KEY:-cambiar-clave-analisis}
+    depends_on: [datos]
+    ports: ["8002:8002"]
+
+  visualizacion:
+    build: ./visualizacion
+    environment:
+      ANALISIS_URL: http://analisis:8002
+      ANALISIS_API_KEY: ${ANALISIS_API_KEY:-cambiar-clave-analisis}
+      VISUALIZACION_API_KEY: ${VISUALIZACION_API_KEY:-cambiar-clave-visualizacion}
+    depends_on: [analisis]
+    ports: ["8003:8003"]
